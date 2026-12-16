@@ -1,5 +1,10 @@
 # KitchenCAD changelog
 
+## 0.2.0 — 2026-12-16
+
+- Follow a guided tour on first use or replay it from **Tour** in the header.
+- Open **Map size** above the board to change dimensions and game IDs. Shrinking a map shows which edges will be trimmed.
+
 ## 0.1.0 — 2026-12-16
 
 - Draw and resize rooms, move walls and openings, and undo or redo edits. Import Kitchen Designer v1 or v2 codes and export v2.

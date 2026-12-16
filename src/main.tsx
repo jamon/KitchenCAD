@@ -1,4 +1,11 @@
-import { createMemo, createSignal, For, Show, onCleanup } from "solid-js";
+import {
+  createMemo,
+  createSignal,
+  For,
+  Show,
+  onCleanup,
+  onMount,
+} from "solid-js";
 import { render } from "solid-js/web";
 import { Button } from "@kobalte/core/button";
 import { Dialog } from "@kobalte/core/dialog";
@@ -16,6 +23,8 @@ import { createSelection } from "./selection";
 import { connections, connect, northPole, hatchEdge } from "./connections";
 import { wallKey } from "./geometry";
 import { analyze, freeSites, type Hatch } from "./belt";
+import { Tour, firstVisit, rememberTour } from "./Tour";
+import { MapSettings } from "./MapSettings";
 import { createLibrary } from "./LibraryPanel";
 import { unpack, type Snapshot } from "./library";
 import { createGameSetup } from "./GameSetup";
@@ -27,9 +36,7 @@ import {
   encode,
   payload,
   parse,
-  integer,
   tile,
-  resize,
   first,
   NORTH,
   roomTypes,
@@ -121,6 +128,15 @@ function App() {
   } = library.initial;
   const [seed, setSeed] = createSignal(initialSeed);
   const [pairs, setPairs] = createSignal(restored);
+  const [tour, showTour] = createSignal(false),
+    [settingsOpen, showSettings] = createSignal(false);
+  onMount(() => {
+    if (firstVisit() && !library.modal() && !library.pending()) showTour(true);
+  });
+  function closeTour() {
+    rememberTour();
+    showTour(false);
+  }
   const [firstPort, setFirstPort] = createSignal<string>();
   const snapshot = () => ({ layout: model(), seed: seed(), pairs: pairs() });
   const [model, setModel] = createSignal(initial),
@@ -543,7 +559,15 @@ function App() {
     );
   }
   function onKey(e: KeyboardEvent) {
-    if (modal() || setup.opened() || library.modal()) return;
+    if (
+      e.defaultPrevented ||
+      tour() ||
+      settingsOpen() ||
+      modal() ||
+      setup.opened() ||
+      library.modal()
+    )
+      return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
       e.preventDefault();
       if (!e.repeat) library.checkpoint();
@@ -758,6 +782,13 @@ function App() {
         </strong>
         <library.Toolbar />
         <div class="spacer" />
+        <Button
+          class="tour-launch"
+          onClick={() => showTour(true)}
+          title="Take a guided tour"
+        >
+          Tour
+        </Button>
         <Button disabled={!past().length} onClick={undo}>
           ↶ Undo
         </Button>
@@ -765,7 +796,9 @@ function App() {
           ↷ Redo
         </Button>
         <Button onClick={() => open("Import code")}>Import</Button>
-        <Button onClick={() => library.share()}>Share</Button>
+        <Button data-tour="share" onClick={() => library.share()}>
+          Share
+        </Button>
         <Button
           class="copy"
           disabled={selection.dragging() || !!hutDrag()}
@@ -783,6 +816,13 @@ function App() {
               <Show when={!equipmentTool(t)}>
                 <Button
                   class="tool"
+                  data-tour={
+                    t === "Opening"
+                      ? "opening"
+                      : t === "Inspect"
+                        ? "select"
+                        : undefined
+                  }
                   aria-pressed={tool() === t}
                   onClick={() => {
                     choose(t);
@@ -924,6 +964,16 @@ function App() {
           <div class="bar">
             {idField("setting", settings)}
             {idField("profile", profiles)}
+            <Button
+              class="map-size"
+              onClick={() => showSettings(true)}
+              title="Map settings"
+            >
+              <span>Map size</span>
+              <strong>
+                {model().w} × {model().h} <span aria-hidden="true">✎</span>
+              </strong>
+            </Button>
             <div class="spacer" />
             <Button
               aria-label="Zoom out"
@@ -1085,6 +1135,9 @@ function App() {
                         <g
                           transform={`translate(${sx(portPosition(s.hut)[0])} ${sy(portPosition(s.hut)[1])})`}
                           data-hut={String(s.hut)}
+                          data-tour-pair={
+                            huts.markers().get(String(s.hut))?.number
+                          }
                         >
                           <Show
                             when={huts.markers().get(String(s.hut))}
@@ -1275,9 +1328,6 @@ function App() {
             {hutDrag()
               ? "Drop on + to move or another port to swap places."
               : message() || hint()}
-            <span>
-              {model().w} × {model().h}
-            </span>
           </footer>
         </section>
         <aside class="right" ref={inspector}>
@@ -1600,56 +1650,6 @@ function App() {
               )}
             </Show>
           </details>
-          <details
-            class="settings"
-            open={!polar() && selected() < 0 && !selection.id()}
-          >
-            <summary>Map settings</summary>
-            <Show when={model()} keyed>
-              {(m) => (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const data = new FormData(e.currentTarget);
-                    attempt(() => {
-                      const value = (k: string) => integer(String(data.get(k)));
-                      const profile = value("profile");
-                      if (!profile)
-                        throw Error("Use a nonzero layout profile.");
-                      commit({
-                        ...resize(m, value("w"), value("h")),
-                        profile,
-                        setting: value("setting"),
-                      });
-                    });
-                  }}
-                >
-                  <div class="row">
-                    <label>
-                      Width
-                      <input name="w" value={m.w} />
-                    </label>
-                    <label>
-                      Height
-                      <input name="h" value={m.h} />
-                    </label>
-                  </div>
-                  <details>
-                    <summary>Game IDs</summary>
-                    <label>
-                      Setting ID
-                      <input name="setting" value={m.setting} />
-                    </label>
-                    <label>
-                      Profile ID
-                      <input name="profile" value={m.profile} />
-                    </label>
-                  </details>
-                  <Button type="submit">Apply map changes</Button>
-                </form>
-              )}
-            </Show>
-          </details>
           <details class="settings">
             <summary>Advanced</summary>
             <Button
@@ -1678,6 +1678,20 @@ function App() {
         </aside>
       </main>
 
+      <Show when={tour() && !library.modal()}>
+        <Tour close={closeTour} />
+      </Show>
+      <Show when={settingsOpen() && !library.modal()}>
+        <MapSettings
+          layout={model()}
+          close={() => showSettings(false)}
+          apply={(next) => {
+            commit(next);
+            if (model() !== next)
+              throw Error(message() || "Could not apply the map changes.");
+          }}
+        />
+      </Show>
       <library.Panel />
       <setup.Panel />
       <Dialog

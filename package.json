@@ -1,6 +1,6 @@
 {
   "name": "kitchencad",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Offline PlateUp! layout editor for Kitchen Designer with North Pole and Christmas map support, conveyor previews, and elf hut seed search.",
   "private": true,
   "license": "MIT",

@@ -2,6 +2,8 @@
 
 [Build and open the editor](README.md#build-and-run), then choose an example or paste a Kitchen Designer code into **Import**. Both open a new layout, leaving your previous draft in **Layouts**.
 
+On your first visit, choose **Start tour** to follow the highlights around the editor. Use **Next** and **Back** or the arrow keys. **Skip tour** or Escape closes the tour. Click **Tour** in the header to replay it on your current layout. Shared links open their preview first.
+
 ## Edit the floor plan
 
 | Task | How |
@@ -11,7 +13,7 @@
 | Fill vacated tiles | Select the room and choose **Fill behind**. Deleting a room always fills its footprint, even when moves leave empty space. |
 | Edit openings | Click a wall to add an opening. Drag an existing door or hatch to another wall segment. |
 | Remove a selection | Press **Delete** or drag the selection to the sidebar trash. Use **Undo** to reverse a completed edit. |
-| Change dimensions or IDs | Open **Map settings**. For the decoded v2 fields, open **Advanced**. |
+| Change dimensions or IDs | Click **Map size** above the board. Set width and height in tiles or expand **Game IDs**, then click **Apply changes**. For decoded v2 fields, open **Advanced**. |
 
 Use **Back** or press Escape to leave the current selection. **Fit** returns to the whole map.
 

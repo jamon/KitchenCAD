@@ -672,6 +672,7 @@ export function createLibrary(
   }
   return {
     initial,
+    pending,
     Toolbar,
     Panel,
     Warning,

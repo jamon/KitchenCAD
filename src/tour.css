@@ -1,0 +1,152 @@
+.tour-launch {
+  white-space: nowrap;
+}
+.tour-shade {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 20;
+}
+.tour-welcome {
+  background: rgb(13 34 38 / 62%);
+}
+.tour-spot {
+  position: absolute;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 3px #a6efd2,
+    0 0 0 200vmax rgb(13 34 38 / 65%);
+  pointer-events: none;
+}
+.tour-card {
+  position: fixed;
+  z-index: 21;
+  width: min(354px, calc(100vw - 20px));
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+  border-radius: 15px;
+  background: white;
+  box-shadow: 0 12px 40px #0a20283d;
+  outline: 0;
+}
+.tour-card > [data-focus-trap]:last-child,
+.map-dialog > [data-focus-trap]:last-child {
+  bottom: 1px;
+}
+.tour-card.tour-intro {
+  width: min(418px, calc(100vw - 24px));
+}
+.tour-art {
+  display: block;
+  width: 100%;
+  background:
+    radial-gradient(#416064 0.85px, transparent 1px) 0 0/14px 14px,
+    #1b3136;
+}
+.tour-body {
+  padding: 20px 22px;
+}
+.tour-card h2 {
+  font-size: 21px;
+  letter-spacing: -0.45px;
+  margin: 0 0 6px;
+  line-height: 1.22;
+}
+.tour-intro h2 {
+  font-size: 25px;
+}
+.tour-card p {
+  margin: 0;
+  color: #425b5d;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.tour-controls,
+.tour-progress {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tour-progress {
+  margin: 0 0 11px;
+  gap: 4px;
+}
+.tour-progress i {
+  height: 4px;
+  flex: 1;
+  background: #dfebe7;
+  border-radius: 4px;
+}
+.tour-progress .filled {
+  background: var(--green);
+}
+.tour-progress span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #496463;
+  margin-left: 8px;
+}
+.tour-controls {
+  margin-top: 18px;
+}
+.tour-controls .primary {
+  order: 2;
+  min-width: 82px;
+}
+.tour-controls .tour-skip {
+  margin-right: auto;
+  border: none;
+  color: #506964;
+  padding-inline: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tour-card {
+    animation: tour-in 0.18s ease-out;
+  }
+  .tour-spot {
+    transition:
+      top 0.22s,
+      left 0.22s,
+      width 0.22s,
+      height 0.22s;
+  }
+  .tour-motion {
+    animation: convey 1.5s linear infinite;
+  }
+  @keyframes convey {
+    to {
+      stroke-dashoffset: -32;
+    }
+  }
+  @keyframes tour-in {
+    from {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+  }
+}
+@media (max-height: 490px) {
+  .tour-art {
+    display: none;
+  }
+  .tour-body {
+    padding: 14px 18px;
+  }
+  .tour-controls {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 440px) {
+  .tour-body {
+    padding: 16px;
+  }
+  .tour-card p {
+    font-size: 14px;
+  }
+  .tour-card h2 {
+    font-size: 20px;
+  }
+  .tour-controls button {
+    padding: 8px;
+  }
+}

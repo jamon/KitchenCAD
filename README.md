@@ -28,6 +28,8 @@ Open the resulting standalone file, `dist/index.html`, in Firefox or another des
 
 ## Try a layout
 
+Choose **Tour** in the header for a walkthrough. Click **Map size** above the board to change the dimensions.
+
 1. Choose **Examples → North Pole · 9brbiuvu** to open a kitchen with three hut pairs.
 2. Drag a numbered hut onto another to swap positions. If the current seed no longer works, choose **Find seed** and select a match.
 3. Click **Save version**. Click the version number to preview or restore earlier designs.
