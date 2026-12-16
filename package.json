@@ -1,0 +1,20 @@
+{
+  "name": "kitchen-workbench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@kobalte/core": "^0.13.11",
+    "solid-js": "^1.9.9"
+  },
+  "devDependencies": {
+    "vite": "^7.2.0",
+    "vite-plugin-solid": "^2.11.8",
+    "vite-plugin-singlefile": "^2.3.0",
+    "typescript": "^5.9.0"
+  }
+}

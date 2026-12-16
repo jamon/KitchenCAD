@@ -1,0 +1,18 @@
+# Dependencies and generated builds
+node_modules/
+/dist/
+/companion/bin/
+*.tsbuildinfo
+npm-debug.log*
+
+# Separate checkout used to study the Workshop format
+/KitchenDesigner/
+
+# Local files
+*.sw?
+*~
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
