@@ -1,5 +1,7 @@
 # <img src="src/kitchencad.svg" width="36" height="36" align="absmiddle" alt=""> KitchenCAD
 
+**[Launch KitchenCAD](https://jamon.github.io/KitchenCAD/)** · [Download the standalone HTML](https://github.com/jamon/KitchenCAD/releases/latest/download/KitchenCAD.html) · [Release notes](https://github.com/jamon/KitchenCAD/releases)
+
 **An offline PlateUp! layout editor with support for North Pole and Christmas maps.** Draw rooms, drag walls and openings, and export a playable code for the [Kitchen Designer Workshop mod](https://steamcommunity.com/sharedfiles/filedetails/?id=2901012380). KitchenCAD imports v1 and v2 codes and exports v2.
 
 ![KitchenCAD showing a North Pole Christmas kitchen, a conveyor route and three numbered elf hut pairs](docs/images/north-pole.png)
@@ -9,7 +11,11 @@
 - **[North Pole](editor-design.md#design-a-north-pole-kitchen)** — preview the Christmas Layout conveyor route, arrange numbered elf hut pairs, and find a seed and hatch order that reproduce your connections without moving walls.
 - **[Elf Banquet](elf-banquet.txt)** — design a seasonal Banquet Hall map. This setting uses banquet rules rather than North Pole conveyors and huts.
 
-## Build and run
+## Run KitchenCAD
+
+[Open the editor in your browser](https://jamon.github.io/KitchenCAD/) or download `KitchenCAD.html` and open it locally. Neither option requires Node.js, PlateUp!, or the Workshop mod to design a layout. You need PlateUp! and Kitchen Designer to play it.
+
+### Build from source
 
 Install [Node.js 24](https://nodejs.org/) with npm. From the repository root, run:
 
@@ -18,7 +24,7 @@ npm ci
 npm run build
 ```
 
-Open `dist/index.html` in Firefox or another desktop browser. The build produces a single file that works offline. You don’t need PlateUp!, the Workshop mod, or the diagnostics companion to build or use the editor.
+Open the resulting standalone file, `dist/index.html`, in Firefox or another desktop browser.
 
 ## Try a layout
 
