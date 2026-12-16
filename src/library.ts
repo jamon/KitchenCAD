@@ -94,6 +94,101 @@ export function generatedName(existing: string[]) {
   return name;
 }
 
+type BackupLayout = Pick<Draft, "name" | "updated" | "design"> & {
+  versions: Version[];
+};
+const format = "kitchencad-library-1";
+
+export function checkedDesign(d: Design) {
+  if (
+    !d ||
+    typeof d.code !== "string" ||
+    typeof d.seed !== "string" ||
+    !Array.isArray(d.pairs) ||
+    d.pairs.some(
+      (p) => !p || typeof p.input !== "string" || typeof p.output !== "string",
+    )
+  )
+    throw Error("Invalid layout data.");
+  unpack(d);
+  return {
+    code: d.code,
+    seed: d.seed,
+    pairs: d.pairs.map(({ number, input, output }) => ({
+      number,
+      input,
+      output,
+    })),
+  };
+}
+function timestamp(value: number) {
+  if (!Number.isSafeInteger(value) || value < 0 || value > 8640000000000000)
+    throw Error("Invalid date.");
+  return value;
+}
+function checkedLayout(item: BackupLayout): BackupLayout {
+  if (
+    !item ||
+    typeof item.name !== "string" ||
+    !item.name.trim() ||
+    !Array.isArray(item.versions)
+  )
+    throw Error("Missing layout name or version list.");
+  const versions = item.versions.map((v, i) => {
+    if (
+      !v ||
+      v.number !== i + 1 ||
+      !["Saved", "Copied code", "Before restore"].includes(v.reason)
+    )
+      throw Error("Invalid history at version " + (i + 1) + ".");
+    if (v.gameCode !== undefined) {
+      if (typeof v.gameCode !== "string") throw Error("Invalid game code.");
+      decode(v.gameCode);
+    }
+    return {
+      number: v.number,
+      reason: v.reason,
+      time: timestamp(v.time),
+      design: checkedDesign(v.design),
+      gameCode: v.gameCode,
+    };
+  });
+  return {
+    name: item.name.trim(),
+    updated: timestamp(item.updated),
+    design: checkedDesign(item.design),
+    versions,
+  };
+}
+function parseBackup(text: string): BackupLayout[] {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw Error("Could not read JSON. Choose a KitchenCAD backup file.");
+  }
+  if (data?.format === "kitchen-draft-1")
+    return [checkedLayout({ ...data, updated: Date.now(), versions: [] })];
+  if (
+    data?.format !== format ||
+    !Array.isArray(data.layouts) ||
+    !data.layouts.length
+  )
+    throw Error("Expected a KitchenCAD backup with at least one layout.");
+  return data.layouts.map((item: BackupLayout, i: number) => {
+    try {
+      return checkedLayout(item);
+    } catch (e) {
+      throw Error(
+        "Layout " +
+          (i + 1) +
+          ": " +
+          (e instanceof Error ? e.message : String(e)),
+      );
+    }
+  });
+}
+
 // The working copy is one replaceable record. Edits never rewrite version
 // history, and a successful version write is independent of later edits.
 export function layoutStore(storage: Storage) {
@@ -197,7 +292,78 @@ export function layoutStore(storage: Storage) {
     storage.setItem(versionKey(d.id, number), JSON.stringify(version));
     return version;
   }
+  function exportBackup(selected?: Draft) {
+    const { items, errors } = selected
+      ? { items: [selected], errors: [] }
+      : list();
+    if (errors.length)
+      throw Error("Could not export unreadable layouts: " + errors.join(", "));
+    if (!items.length) throw Error("No layouts to export.");
+    const layouts = items.map((d) => {
+      if (read(d.id)?.revision !== d.revision)
+        throw Error("Layout changed. Reopen Layouts before exporting.");
+      return checkedLayout({ ...d, versions: versions(d.id).reverse() });
+    });
+    return JSON.stringify({ format, layouts }, null, 2);
+  }
+  function importBackup(text: string) {
+    // Validate the entire file before writing. Never trust imported storage IDs.
+    const layouts = parseBackup(text);
+    const used = new Set(list().items.map((d) => d.name.toLowerCase()));
+    const added: Draft[] = [],
+      written: string[] = [];
+    function insert(key: string, value: unknown) {
+      if (storage.getItem(key) !== null)
+        throw Error("Layout ID already exists.");
+      storage.setItem(key, JSON.stringify(value));
+      written.push(key);
+    }
+    try {
+      for (const item of layouts) {
+        let name = item.name;
+        for (let i = 2; used.has(name.toLowerCase()); i++)
+          name = item.name + " (" + i + ")";
+        used.add(name.toLowerCase());
+        const d = {
+          ...makeDraft(item.design, name),
+          updated: item.updated,
+          opened: 0,
+        };
+        for (const v of item.versions) insert(versionKey(d.id, v.number), v);
+        insert(prefix + d.id, d);
+        added.push(d);
+      }
+    } catch (e) {
+      for (const key of written.reverse()) storage.removeItem(key);
+      throw e;
+    }
+    return added;
+  }
+  function remove(d: Draft, count: number) {
+    if (read(d.id)?.revision !== d.revision || versions(d.id).length !== count)
+      throw Error("Layout or history changed. Reopen Layouts before deleting.");
+    storage.removeItem(prefix + d.id);
+    for (let n = 1; n <= count; n++) storage.removeItem(versionKey(d.id, n));
+    if (storage.getItem(active) === d.id) storage.removeItem(active);
+  }
+  function bytes() {
+    let total = 0;
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (
+        key?.startsWith(root) ||
+        key === legacy ||
+        key?.startsWith(legacy + ".")
+      )
+        total += 2 * (key.length + (storage.getItem(key)?.length ?? 0));
+    }
+    return total;
+  }
   return {
+    exportBackup,
+    importBackup,
+    remove,
+    bytes,
     read,
     list,
     create,

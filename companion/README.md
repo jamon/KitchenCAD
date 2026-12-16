@@ -1,19 +1,30 @@
 # Hut Diagnostics
 
-This local PlateUp mod observes two stages, without setting the seed or modifying the layout. In Headquarters, the original Kitchen Designer mod's `CreateMapItem` exposes the successful layout's appliance buffer. During restaurant startup, `ChristmasPlaceSheds` replaces the hut placeholders. The companion reads the actual `CConveyTeleport.Target` on each created input rather than guessing links from entity order. It does not start restaurants or search seeds.
+This optional Windows companion for [KitchenCAD](../README.md) observes two stages, without setting the seed or modifying the layout. In Headquarters, the original Kitchen Designer mod's `CreateMapItem` exposes the successful layout's appliance buffer. During restaurant startup, `ChristmasPlaceSheds` replaces the hut placeholders. The companion reads the actual `CConveyTeleport.Target` on each created input rather than guessing links from entity order. It does not start restaurants or search seeds.
 
-## Install and run the first experiment
+## Predict links without installing the companion
 
-Close PlateUp normally. From the repository root in PowerShell, run:
+From the repository root with Node.js 24, run:
 
-```powershell
-.\companion\build.ps1 -Install
+```sh
+node --experimental-strip-types companion/predict.mjs north-pole-conveyors.txt snowtest
 ```
 
-This builds against the installed game and Workshop Harmony (item `2898033283`) using the Windows .NET Framework compiler. It copies only `HutDiagnostics.dll` into `F:\SteamLibrary\steamapps\common\PlateUp\PlateUp\Mods\HutDiagnostics\Content\`. The script refuses installation while PlateUp is running. Use `-SteamApps` for another Steam library. It does not change the Workshop copies. To uninstall, close the game and remove that local DLL. Reports are kept separately.
+This runs the editor’s predictor without PlateUp! or any captured reports. To compare the prediction with actual teleport targets, follow the steps below using the same layout and seed.
+
+## Install and capture a run
+
+Install [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2898033283) and [Kitchen Designer](https://steamcommunity.com/sharedfiles/filedetails/?id=2901012380) from the Steam Workshop. Close PlateUp! and set `$steamApps` to the Steam library containing the game and Workshop files. Run these commands in PowerShell from the repository root:
+
+```powershell
+$steamApps = 'C:\Program Files (x86)\Steam\steamapps'
+.\companion\build.ps1 -SteamApps $steamApps -Install
+```
+
+This builds against the installed game and Workshop Harmony (item `2898033283`) using the Windows .NET Framework compiler. It copies only `HutDiagnostics.dll` into `common\PlateUp\PlateUp\Mods\HutDiagnostics\Content\` under `$steamApps`. The script refuses installation while PlateUp is running. It does not change the Workshop copies. To uninstall, close the game and remove that local DLL. Reports are kept separately.
 
 1. Start PlateUp normally with Harmony and the original Kitchen Designer enabled. Check `Player.log` for both `[HutDiagnostics] Restaurant hooks ready` and `[HutDiagnostics] Kitchen Designer hook ready`.
-2. As host, in Headquarters use [the six-site North Pole code](../north-pole-conveyors.txt). Disable **Use random seed** and enter a nonempty fixed seed, for example `elftest`. Generate the design. Look for a `generation` report before starting the restaurant.
+2. As host, in Headquarters use [the six-site North Pole code](../north-pole-conveyors.txt). Disable **Use random seed** and enter a nonempty fixed seed, for example `snowtest` for the prediction above or `elftest` for the experiment below. Generate the design. Look for a `generation` report before starting the restaurant.
 3. Start a disposable restaurant from that map. Once preparation begins, look for a `restaurant` report. No item feeding is needed. A resumed save may already have its huts and won't necessarily run the replacement system again.
 4. Run `node --experimental-strip-types companion/reports.mjs` from the project root (Node 24). The optional first argument is a different report folder. Repeat steps 2–3 using **exactly the same code, seed, dish and mod configuration**. Compare roles and links separately. Then change just the seed. The multi-site map is deliberate: one site per side cannot reveal how the shuffle changes pairings.
 
@@ -52,7 +63,7 @@ Using only the first A capture pair for calibration reproduced B's exact code fr
 `%USERPROFILE%\AppData\LocalLow\It's Happening\PlateUp\` contains `Player.log` and the `HutDiagnostics\` report folder. Each capture writes one timestamped JSON file with its stage, session, game build identity and capture ID. Files stay until manually removed. The reader skips unfinished `.tmp` files. To see hook and file errors, run:
 
 ```powershell
-rg -F '[HutDiagnostics]' "$env:USERPROFILE\AppData\LocalLow\It's Happening\PlateUp\Player.log"
+Select-String -SimpleMatch '[HutDiagnostics]' -LiteralPath "$env:USERPROFILE\AppData\LocalLow\It's Happening\PlateUp\Player.log"
 ```
 
 - `generation`: actual seed text and integer, North Pole setting, current Kitchen Designer text, all appliance IDs/positions, and recognized input/output placeholders in placement order. The text is the UI field; loading through another mod can leave it empty or stale. If placements exist but no sites appear on the six-site example, check the placeholder IDs against the installed build.
@@ -61,4 +72,4 @@ rg -F '[HutDiagnostics]' "$env:USERPROFILE\AppData\LocalLow\It's Happening\Plate
 
 ## Development checks
 
-`./companion/build.ps1` builds without installing. `powershell.exe -NoProfile -File ./companion/check-hooks.ps1` checks the compiled hook argument types against the installed assemblies in a separate Windows PowerShell process. `npm test` includes synthetic report-reader checks. None of these runs Unity or establishes live hook execution. The first real report from each stage is still required.
+`./companion/build.ps1 -SteamApps $steamApps` builds without installing. `powershell.exe -NoProfile -File ./companion/check-hooks.ps1 -SteamApps $steamApps` checks the compiled hook argument types against the installed assemblies in a separate Windows PowerShell process. `npm test` includes synthetic report-reader checks. None of these runs Unity or establishes live hook execution. The first real report from each stage is still required.

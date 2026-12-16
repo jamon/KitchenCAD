@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>KitchenCAD</title>
+  <rect width="64" height="64" rx="14" fill="#1b3136"/>
+  <path fill="#b9daf1" d="M14 10H50Q54 10 54 14V26H29V31H10V14Q10 10 14 10Z"/>
+  <path fill="#a6efd2" d="M10 35H29V54H14Q10 54 10 50Z"/>
+  <path fill="#f4d5a9" d="M34 31H54V50Q54 54 50 54H34Z"/>
+  <path stroke="white" stroke-width="2.6" stroke-linecap="round" d="M38 28.5H48"/>
+</svg>

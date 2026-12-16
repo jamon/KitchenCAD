@@ -1,6 +1,8 @@
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { Button } from "@kobalte/core/button";
 import { Dialog } from "@kobalte/core/dialog";
+import { SharePanel, type ShareState } from "./SharePanel";
+import { sharePrefix, readShare, type SharedLayout } from "./share";
 import { LayoutPreview } from "./LayoutPreview";
 import {
   type Design,
@@ -29,6 +31,48 @@ export function createLibrary(
 ) {
   const [error, warn] = createSignal(""),
     [modal, setModal] = createSignal<"" | "layouts" | "history">("");
+  const [sharing, setSharing] = createSignal<ShareState>();
+  function share(entry: Draft | Version = draft()) {
+    setModal("");
+    setSharing({
+      layout: {
+        name: "name" in entry ? entry.name : draft().name,
+        design: entry.design,
+      },
+      incoming: false,
+    });
+  }
+  function incoming(text: string) {
+    setModal("");
+    try {
+      setSharing({ layout: readShare(text), incoming: true });
+    } catch (e) {
+      setSharing({ error: (e as Error).message });
+    }
+  }
+  function visit() {
+    if (location.hash.startsWith(sharePrefix)) incoming(location.hash);
+  }
+  function closeShare() {
+    setSharing(undefined);
+    if (location.hash.startsWith(sharePrefix))
+      window.history.replaceState(
+        window.history.state,
+        "",
+        location.href.split("#")[0],
+      );
+  }
+  function accept(shared: SharedLayout) {
+    const names = new Set(store.list().items.map((d) => d.name.toLowerCase()));
+    let name = shared.name;
+    for (let i = 2; names.has(name.toLowerCase()); i++)
+      name = shared.name + " (" + i + ")";
+    create(unpack(shared.design), name);
+    closeShare();
+  }
+  window.addEventListener("hashchange", visit);
+  onCleanup(() => window.removeEventListener("hashchange", visit));
+  visit();
   const [draft, setDraft] = createSignal(
     makeDraft(pack(fallback), "New kitchen"),
   );
@@ -153,24 +197,25 @@ export function createLibrary(
     setModal("");
     notify(`Restored v${version.number} as the working draft.`);
   }
-  function download() {
+  function downloadFile(name: string, text: string) {
     const link = document.createElement("a");
     const url = URL.createObjectURL(
-      new Blob(
-        [
-          JSON.stringify({
-            format: "kitchen-draft-1",
-            name: draft().name,
-            design: draft().design,
-          }),
-        ],
-        { type: "application/json" },
-      ),
+      new Blob([text], { type: "application/json" }),
     );
     link.href = url;
-    link.download = draft().name + ".json";
+    link.download = name.replace(/[\\/:*?"<>|]/g, "-") + ".json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  function download() {
+    downloadFile(
+      draft().name,
+      JSON.stringify({
+        format: "kitchen-draft-1",
+        name: draft().name,
+        design: draft().design,
+      }),
+    );
   }
   function Warning() {
     return (
@@ -252,22 +297,30 @@ export function createLibrary(
     const [expanded, expand] = createSignal(false);
     const [all, setAll] = createSignal(false),
       [query, search] = createSignal("");
-    let items: Draft[] = [];
-    if (!versions)
+    const [items, setItems] = createSignal<Draft[]>([]),
+      [usage, setUsage] = createSignal(0),
+      [status, say] = createSignal(""),
+      [problem, report] = createSignal(""),
+      [busy, setBusy] = createSignal(false);
+    let fileInput!: HTMLInputElement;
+    function refresh() {
       try {
         const list = store.list();
-        items = list.items;
+        setItems(list.items);
+        setUsage(store.bytes());
         if (list.errors.length)
           warn(`Could not read: ${list.errors.join(", ")}`);
       } catch (e) {
         failed(e);
       }
+    }
+    if (!versions) refresh();
     const visible = createMemo(() =>
       all()
-        ? items.filter((d) =>
+        ? items().filter((d) =>
             d.name.toLowerCase().includes(query().trim().toLowerCase()),
           )
-        : items.slice(0, 5),
+        : items().slice(0, 5),
     );
     const [selected, pick] = createSignal<Draft | Version>();
     const chosen = () => {
@@ -278,6 +331,95 @@ export function createLibrary(
           ? s
           : visible()[0];
     };
+    function showProblem(e: unknown) {
+      report(e instanceof Error ? e.message : String(e));
+    }
+    function backup(entry?: Draft) {
+      report("");
+      say("");
+      try {
+        if (pending() && (!entry || entry.id === draft().id))
+          throw Error("Save the unsaved draft separately before backing up.");
+        downloadFile(
+          entry?.name ??
+            "KitchenCAD-library-" + new Date().toISOString().slice(0, 10),
+          store.exportBackup(entry),
+        );
+      } catch (e) {
+        showProblem(e);
+      }
+    }
+    let closed = false;
+    onCleanup(() => {
+      closed = true;
+    });
+    async function importFile(file: File) {
+      report("");
+      say("");
+      setBusy(true);
+      try {
+        if (file.size > 64 * 1024 * 1024)
+          throw Error("Choose a backup smaller than 64 MB.");
+        const raw = await file.text();
+        if (closed) return;
+        const added = store.importBackup(raw);
+        setAll(true);
+        search("");
+        refresh();
+        pick(items().find((d) => d.id === added[0].id));
+        say(
+          added.length === 1
+            ? "Imported “" + added[0].name + "”."
+            : "Imported " +
+                added.length +
+                " layouts. Existing layouts were kept.",
+        );
+      } catch (e) {
+        showProblem(e);
+      } finally {
+        setBusy(false);
+      }
+    }
+    function remove(entry: Draft) {
+      report("");
+      say("");
+      try {
+        const count = store.versions(entry.id).length;
+        const current = entry.id === draft().id;
+        if (current && pending())
+          throw Error("Save the unsaved draft before deleting this layout.");
+        if (
+          !window.confirm(
+            "Delete “" +
+              entry.name +
+              "” and " +
+              count +
+              " saved version" +
+              (count === 1 ? "" : "s") +
+              " from this browser? This cannot be undone.",
+          )
+        )
+          return;
+        const other = current
+          ? store.list().items.find((d) => d.id !== entry.id)
+          : undefined;
+        const next = current
+          ? (other ?? store.create(pack(fallback)))
+          : undefined;
+        if (next) store.versions(next.id);
+        store.remove(entry, count);
+        if (next) {
+          activate(next);
+          load(unpack(next.design));
+        }
+        refresh();
+        pick(undefined);
+        search("");
+        say("Deleted “" + entry.name + "”.");
+      } catch (e) {
+        showProblem(e);
+      }
+    }
     return (
       <Dialog
         open
@@ -325,6 +467,16 @@ export function createLibrary(
                   onInput={(e) => search(e.currentTarget.value)}
                 />
               </Show>
+            </Show>
+            <Show when={problem()}>
+              <div class="backup-error" role="alert">
+                {problem()}
+              </div>
+            </Show>
+            <Show when={status()}>
+              <div class="backup-status" role="status">
+                {status()}
+              </div>
             </Show>
             <div class="library-body">
               <div class="library-list">
@@ -404,6 +556,25 @@ export function createLibrary(
                       >
                         Duplicate
                       </Button>
+                      <Show when={!versions && "id" in entry && !expanded()}>
+                        <Button
+                          onClick={() => {
+                            if ("id" in entry) backup(entry);
+                          }}
+                        >
+                          Export layout
+                        </Button>
+                        <Button
+                          class="delete-layout"
+                          disabled={busy()}
+                          onClick={() => {
+                            if ("id" in entry) remove(entry);
+                          }}
+                        >
+                          Delete
+                        </Button>
+                      </Show>
+                      <Button onClick={() => share(entry)}>Share</Button>
                       {"number" in entry ? (
                         <Button
                           class="primary"
@@ -441,6 +612,45 @@ export function createLibrary(
                 )}
               </Show>
             </div>
+            <Show when={!versions && !expanded()}>
+              <details class="library-backups">
+                <summary>Backups &amp; storage</summary>
+                <div class="library-actions">
+                  <Button onClick={() => backup()}>Export library</Button>
+                  <Button
+                    disabled={busy()}
+                    onClick={() => {
+                      fileInput.value = "";
+                      fileInput.click();
+                    }}
+                  >
+                    {busy() ? "Importing…" : "Import backup"}
+                  </Button>
+                  <input
+                    hidden
+                    ref={fileInput}
+                    type="file"
+                    accept=".json,application/json"
+                    aria-label="KitchenCAD backup file"
+                    onChange={(e) => {
+                      const file = e.currentTarget.files?.[0];
+                      if (file) void importFile(file);
+                    }}
+                  />
+                  <span>
+                    KitchenCAD uses about{" "}
+                    {usage() >= 1048576
+                      ? (usage() / 1048576).toFixed(1) + " MiB"
+                      : Math.ceil(usage() / 1024) + " KiB"}{" "}
+                    in this browser.
+                  </span>
+                </div>
+                <p>
+                  Backups include drafts and version history. Import adds copies
+                  without replacing existing layouts.
+                </p>
+              </details>
+            </Show>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog>
@@ -448,9 +658,16 @@ export function createLibrary(
   }
   function Panel() {
     return (
-      <Show when={modal()}>
-        <Browser />
-      </Show>
+      <>
+        <Show when={modal()}>
+          <Browser />
+        </Show>
+        <Show when={sharing()} keyed>
+          {(state) => (
+            <SharePanel state={state} close={closeShare} accept={accept} />
+          )}
+        </Show>
+      </>
     );
   }
   return {
@@ -458,7 +675,9 @@ export function createLibrary(
     Toolbar,
     Panel,
     Warning,
-    modal,
+    modal: () => modal() || sharing(),
+    share,
+    incoming,
     draft,
     persist,
     checkpoint,

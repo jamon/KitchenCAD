@@ -1,10 +1,14 @@
 {
-  "name": "kitchen-workbench",
+  "name": "kitchencad",
+  "version": "0.1.0",
+  "description": "Offline PlateUp! layout editor for Kitchen Designer with North Pole and Christmas map support, conveyor previews, and elf hut seed search.",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/finish-build.mjs",
+    "check": "npm test && npm run build",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {

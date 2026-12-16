@@ -50,6 +50,45 @@
 .save-warning button {
   padding: 4px 8px;
 }
+.sharing .share-settings {
+  flex: 1;
+  min-width: 140px;
+}
+.sharing .share-settings[open] {
+  flex-basis: 100%;
+}
+.sharing .share-settings summary {
+  padding: 8px 0;
+}
+.sharing [role="status"]:not(:empty) {
+  color: var(--green);
+  margin-top: 6px;
+}
+.dialog.library.sharing {
+  width: min(720px, 94vw);
+  overflow-wrap: anywhere;
+}
+.sharing .layout-preview svg {
+  height: clamp(150px, 34vh, 360px);
+}
+.sharing .preview-meta {
+  margin-bottom: 10px;
+}
+.sharing p[role="alert"] {
+  color: #a0382b;
+}
+.sharing textarea {
+  height: 65px;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.sharing label input {
+  display: block;
+  width: 100%;
+}
+.sharing .library-heading {
+  margin-bottom: 8px;
+}
 .dialog.library {
   width: min(1040px, 95vw);
   padding: 22px;
@@ -86,6 +125,34 @@
   grid-template-columns: minmax(175px, 26%) minmax(0, 1fr);
   gap: 20px;
   margin-top: 16px;
+}
+.library-backups {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.library-backups summary {
+  padding: 10px 0;
+  font-weight: 600;
+}
+.library-backups span {
+  color: #506565;
+  font-size: 13px;
+}
+.library-backups p {
+  margin: 10px 0 0;
+}
+.library .delete-layout,
+.library .backup-error {
+  color: #a0382b;
+}
+.backup-error,
+.backup-status {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.backup-status {
+  color: var(--green);
 }
 .library-list {
   display: flex;

@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest a change to KitchenCAD
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to design or do?
+      description: Describe the task and where the current workflow gets in your way.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would help?
+      description: Include an example, sketch, or share link if useful.

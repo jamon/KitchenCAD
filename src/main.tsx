@@ -45,6 +45,7 @@ import cross from "../north-pole-cross-garden.txt?raw";
 import dense from "../north-pole-hut-stress-test.txt?raw";
 import elf from "../elf-banquet.txt?raw";
 import banquet from "../banquet-hall-control.txt?raw";
+import logo from "./kitchencad.svg?inline";
 import "./style.css";
 
 const examples: Record<
@@ -287,6 +288,37 @@ function App() {
     setDraft(text);
     setModal(title);
   }
+  const build = "KitchenCAD " + import.meta.env.KITCHENCAD_BUILD;
+  const readOnlyDialog = () =>
+    ["Game code", "Diagnostics", "Licenses"].includes(modal());
+  async function copyDiagnostics() {
+    const prepared = huts.solution();
+    const code = encode(model());
+    const output =
+      prepared.next && !(polar() && report().sites.length && !pairs().length)
+        ? encode(prepared.next)
+        : undefined;
+    const text = JSON.stringify(
+      {
+        build,
+        layoutCode: code,
+        seed: seed(),
+        requestedPairs: pairs(),
+        gameCode: output ?? null,
+        exportIssue: output
+          ? undefined
+          : (prepared.error ?? "Unresolved hut sites"),
+      },
+      null,
+      2,
+    );
+    try {
+      await navigator.clipboard.writeText(text);
+      note("Diagnostics copied: build, layout, seed and hut pairs.");
+    } catch {
+      open("Diagnostics", text);
+    }
+  }
   const paired = () => polar() && pairs().length > 0;
   const setup = createGameSetup(
     createMemo(() => {
@@ -360,8 +392,16 @@ function App() {
   function submit() {
     attempt(() => {
       const text = draft().trim();
-      if (modal() === "Game code") {
+      if (readOnlyDialog()) {
         setModal("");
+        return;
+      }
+      if (
+        modal() === "Import code" &&
+        /^(?:https?:\/\/[^#]+)?#layout=/.test(text)
+      ) {
+        setModal("");
+        library.incoming(text);
         return;
       }
       if (modal() === "Import code" && text.startsWith("{")) {
@@ -710,7 +750,12 @@ function App() {
   return (
     <>
       <header>
-        <strong>Kitchen Designer</strong>
+        <strong class="brand">
+          <img src={logo} width="36" height="36" alt="" />
+          <span>
+            Kitchen<span>CAD</span>
+          </span>
+        </strong>
         <library.Toolbar />
         <div class="spacer" />
         <Button disabled={!past().length} onClick={undo}>
@@ -720,6 +765,7 @@ function App() {
           ↷ Redo
         </Button>
         <Button onClick={() => open("Import code")}>Import</Button>
+        <Button onClick={() => library.share()}>Share</Button>
         <Button
           class="copy"
           disabled={selection.dragging() || !!hutDrag()}
@@ -829,9 +875,19 @@ function App() {
               }}
             >
               <option value="">Load example…</option>
-              <For each={Object.keys(examples)}>
-                {(name) => <option value={name}>{name}</option>}
-              </For>
+              <optgroup label="North Pole · Christmas Layout">
+                <For
+                  each={Object.keys(examples).filter(
+                    (name) => name !== "Elf Banquet" && name !== "Banquet Hall",
+                  )}
+                >
+                  {(name) => <option value={name}>{name}</option>}
+                </For>
+              </optgroup>
+              <optgroup label="Banquet maps">
+                <option value="Elf Banquet">Elf Banquet · Christmas</option>
+                <option value="Banquet Hall">Banquet Hall</option>
+              </optgroup>
             </select>
           </label>
           <Button
@@ -1602,6 +1658,22 @@ function App() {
             >
               Edit decoded fields
             </Button>
+            <p>{build}</p>
+            <div class="row">
+              <Button class="advanced" onClick={copyDiagnostics}>
+                Copy diagnostics
+              </Button>
+              <Show when={document.getElementById("licenses")}>
+                {(el) => (
+                  <Button
+                    class="advanced"
+                    onClick={() => open("Licenses", el().textContent ?? "")}
+                  >
+                    Licenses
+                  </Button>
+                )}
+              </Show>
+            </div>
           </details>
         </aside>
       </main>
@@ -1619,15 +1691,19 @@ function App() {
           <Dialog.Content class="dialog">
             <Dialog.Title>{modal()}</Dialog.Title>
             <Dialog.Description>
-              {modal() === "Edit v2 fields"
-                ? "Profile : setting : rooms : width,height : tile runs : ordered openings. Edit signed IDs, room types, feature coordinates or order."
-                : modal() === "Game code"
-                  ? "Copy this text into Kitchen Designer."
-                  : "Paste a Kitchen Designer v1 or v2 code or the contents of a downloaded draft to open a new layout."}
+              {modal() === "Diagnostics"
+                ? "Copy the build, layout codes, seed and requested hut pairs for a bug report."
+                : modal() === "Licenses"
+                  ? "KitchenCAD and bundled dependencies"
+                  : modal() === "Edit v2 fields"
+                    ? "Profile : setting : rooms : width,height : tile runs : ordered openings. Edit signed IDs, room types, feature coordinates or order."
+                    : modal() === "Game code"
+                      ? "Copy this text into Kitchen Designer."
+                      : "Paste a KitchenCAD link, share text, downloaded draft JSON, or Kitchen Designer v1 or v2 code."}
             </Dialog.Description>
             <textarea
               aria-label={modal()}
-              readOnly={modal() === "Game code"}
+              readOnly={readOnlyDialog()}
               onCopy={(e) => {
                 const el = e.currentTarget;
                 if (
@@ -1647,7 +1723,7 @@ function App() {
             <div class="row">
               <Dialog.CloseButton>Cancel</Dialog.CloseButton>
               <Button class="primary" onClick={submit}>
-                {modal() === "Game code" ? "Done" : "Apply"}
+                {readOnlyDialog() ? "Done" : "Apply"}
               </Button>
             </div>
           </Dialog.Content>

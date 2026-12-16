@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a problem in the editor or a mismatch in PlateUp!
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What did you expect instead? Include any error message.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start with the layout or example you opened. For in-game differences, include the actual hut links or a screenshot.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and editor version
+      description: Find the build under Advanced. Mention whether you opened the website or a downloaded file.
+      placeholder: Firefox on Windows, offline, KitchenCAD 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Layout diagnostics
+      description: If you can share the design publicly, use Advanced → Copy diagnostics. Review before posting. This includes the layout codes, seed, and requested hut pairs.
+      render: json
+  - type: input
+    id: game
+    attributes:
+      label: PlateUp! and mod versions
+      description: For game issues, include the game version, Kitchen Designer version, and other relevant mods.

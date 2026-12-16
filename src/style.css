@@ -62,9 +62,15 @@ header {
   height: 58px;
   padding: 0 22px;
 }
-header strong {
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 21px;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.75px;
+}
+.brand span span {
+  color: #a6efd2;
 }
 .spacer {
   flex: 1;
